@@ -1,29 +1,74 @@
 """
 =============================================================================
-TripCraft — Travel Planning Web Application Backend
+TripCraft — Multi-Page Travel Planning Web Application Backend
 BCA 5th Semester Web Application Development Project
 =============================================================================
 
-Technology: Python 3 with Flask
-Architecture:
-- Serves the frontend directly from ../frontend
-- REST API Endpoints:
-  * GET  /api/destinations  -> List all 9 curated Indian destinations
-  * POST /api/plan-trip     -> Validate parameters & calculate custom itinerary + budget
+Technology: Python 3 with Flask & Werkzeug Security
+Security Features:
+- Secure password hashing using PBKDF2/Scrypt via werkzeug.security
+- No passwords stored in plain text
+- Backend route protection for /profile and /settings
+- Strict input validation and sanitization for all API routes
+- Protected session management and safe logout handling
 """
 
 import os
+import re
 import math
-from flask import Flask, jsonify, request, send_from_directory, abort
+from flask import Flask, jsonify, request, send_from_directory, abort, session, redirect
+from werkzeug.security import generate_password_hash, check_password_hash
 
 # ==================== DIRECTORY CONFIGURATION ====================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-FRONTEND_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "frontend"))
+FRONTEND_DIR = BASE_DIR
 
 app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "fernweh-bca-capstone-dark-upgrade-2026-secure-key")
 
-# ==================== DESTINATIONS DATABASE (IN-MEMORY) ====================
-# Realistic baseline rates per person/day in INR (excluding long-distance flights/trains)
+# ==================== IN-MEMORY USER STORE WITH SECURE HASHING ====================
+# Default demo user for easy evaluation (Password securely hashed with scrypt/pbkdf2)
+USERS = {
+    "explorer@fernweh.in": {
+        "id": "usr_001",
+        "email": "explorer@fernweh.in",
+        "password_hash": generate_password_hash("password123"),
+        "name": "Aarav Sharma",
+        "home_city": "New Delhi",
+        "travel_style": "nature",
+        "phone": "+91 98765 43210",
+        "bio": "Passionate backpacker exploring offbeat corners and hidden cultural trails across India.",
+        "saved_trips": [
+            {
+                "id": "trip_01",
+                "destination": "ziro",
+                "destination_name": "Ziro Valley",
+                "state": "Arunachal Pradesh",
+                "days": 4,
+                "travellers": 2,
+                "preference": "nature",
+                "estimated_per_person": 9452,
+                "total_group_cost": 18904,
+                "date_created": "Nov 2026"
+            },
+            {
+                "id": "trip_02",
+                "destination": "gokarna",
+                "destination_name": "Gokarna",
+                "state": "Karnataka",
+                "days": 3,
+                "travellers": 2,
+                "preference": "relaxation",
+                "estimated_per_person": 6570,
+                "total_group_cost": 13140,
+                "date_created": "Nov 2026"
+            }
+        ]
+    }
+}
+USERS["explorer@fernweh.in"] = USERS["explorer@tripcraft.in"]
+
+# ==================== DESTINATIONS DATABASE (WITH ACCURATE COORDINATES) ====================
 DESTINATIONS = {
     "ziro": {
         "id": "ziro",
@@ -31,10 +76,11 @@ DESTINATIONS = {
         "state": "Arunachal Pradesh",
         "category": "mountains",
         "tag": "Apatani Cultural Haven",
-        "image": "images/ziro.jpg",
+        "image": "photo/ziro.jpg",
         "description": "A tranquil valley cradled by pine-clad hills and emerald paddy terraces, home to the indigenous Apatani tribe known for sustainable farming, traditional wooden bamboo houses, and the famed Ziro Music Festival.",
         "best_time": "March to October (Ziro Festival in late Sept)",
         "daily_rate_text": "₹1,800 - ₹2,600 / day",
+        "coordinates": {"lat": 27.5600, "lng": 93.8300},
         "airport": "Donyi Polo Airport, Itanagar (HGI, ~100 km) / Lilabari (IXI)",
         "airport_query": "Donyi+Polo+Airport+Itanagar",
         "railway": "Naharlagun Railway Station (NHN, ~95 km)",
@@ -54,10 +100,11 @@ DESTINATIONS = {
         "state": "Arunachal Pradesh",
         "category": "mountains",
         "tag": "Monasteries & High Passes",
-        "image": "images/tawang.jpg",
+        "image": "photo/tawang.jpg",
         "description": "Perched at an elevation of 10,000 feet near the Indo-Bhutan border, Tawang is renowned for India's largest Buddhist monastery founded in 1681, breathtaking high-altitude mountain passes, and crystal glacial lakes.",
         "best_time": "March to June & September to November",
         "daily_rate_text": "₹2,200 - ₹3,200 / day",
+        "coordinates": {"lat": 27.5861, "lng": 91.8667},
         "airport": "Tezpur Airport (TEZ, ~320 km) / Guwahati (GAU, ~440 km)",
         "airport_query": "Tezpur+Airport",
         "railway": "Rangapara North Railway Station (~315 km)",
@@ -77,10 +124,11 @@ DESTINATIONS = {
         "state": "Assam",
         "category": "coastal",
         "tag": "World's Largest River Island",
-        "image": "images/majuli.jpg",
+        "image": "photo/Majuli.jpg",
         "description": "Formed by the mighty Brahmaputra River, Majuli is the world's largest inhabited river island and the heart of Assamese Neo-Vaishnavite culture, renowned for ancient Satras, traditional mask making, and peaceful riverbank life.",
         "best_time": "October to March",
         "daily_rate_text": "₹1,500 - ₹2,300 / day",
+        "coordinates": {"lat": 26.9500, "lng": 94.2167},
         "airport": "Jorhat Airport / Rowriah (JRH, ~20 km + Nimati Ghat ferry)",
         "airport_query": "Jorhat+Airport+Rowriah",
         "railway": "Jorhat Town Railway Station (JTTN, ~18 km)",
@@ -100,10 +148,11 @@ DESTINATIONS = {
         "state": "Karnataka",
         "category": "coastal",
         "tag": "Pristine Arabian Coast",
-        "image": "images/gokarna.jpg",
+        "image": "photo/Gokarna.jpg",
         "description": "A tranquil temple town bordered by rugged Western Ghats cliffs and untouched crescent beaches. Offers serene beach treks, golden sands, and cliffside sunsets without the chaotic crowds of mainstream beach destinations.",
         "best_time": "October to March",
         "daily_rate_text": "₹1,600 - ₹2,500 / day",
+        "coordinates": {"lat": 14.5479, "lng": 74.3188},
         "airport": "Goa Dabolim Airport (GOI, ~140 km) / Mopa (GOX)",
         "airport_query": "Goa+International+Airport+Dabolim",
         "railway": "Gokarna Road Railway Station (GOK, ~9 km)",
@@ -123,10 +172,11 @@ DESTINATIONS = {
         "state": "Uttarakhand",
         "category": "heritage",
         "tag": "Sacred Holy Confluence",
-        "image": "images/devprayag.jpg",
+        "image": "photo/Devprayag.jpg",
         "description": "The mystical mountain town where the gushing turquoise Bhagirathi river meets the calm, silvery Alaknanda river to form the holy River Ganga. Perched dramatically between steep Himalayan river cliffs.",
         "best_time": "Year-Round (Pleasant Oct to April)",
         "daily_rate_text": "₹1,400 - ₹2,200 / day",
+        "coordinates": {"lat": 30.1459, "lng": 78.5986},
         "airport": "Jolly Grant Airport, Dehradun (DED, ~90 km)",
         "airport_query": "Jolly+Grant+Airport+Dehradun",
         "railway": "Yog Nagari Rishikesh Railway Station (YNRK, ~70 km)",
@@ -146,10 +196,11 @@ DESTINATIONS = {
         "state": "Meghalaya",
         "category": "nature",
         "tag": "Asia's Cleanest Eco-Village",
-        "image": "images/mawlynnong.jpg",
+        "image": "photo/mawlynnong.jpg",
         "description": "Renowned as 'God's Own Garden', this eco-conscious Khasi tribal village maintains 100% cleanliness with bamboo waste bins, flowering pathways, nearby bio-engineered living root bridges, and views overlooking Bangladesh.",
         "best_time": "September to May (Lush post-monsoon greenery)",
         "daily_rate_text": "₹1,700 - ₹2,600 / day",
+        "coordinates": {"lat": 25.2017, "lng": 91.9056},
         "airport": "Shillong Airport, Umroi (SHL, ~90 km) / Guwahati (GAU)",
         "airport_query": "Shillong+Airport+Umroi",
         "railway": "Guwahati Railway Station (GHY, ~170 km)",
@@ -169,10 +220,11 @@ DESTINATIONS = {
         "state": "Uttarakhand",
         "category": "mountains",
         "tag": "Mini Switzerland of India",
-        "image": "images/chopta.jpg",
+        "image": "photo/chopta.jpg",
         "description": "An untouched alpine meadow (Bugyal) in the Garhwal Himalayas enveloped by dense pine, deodar, and rhododendron forests. Serves as the starting base for trekking to Tungnath (highest Shiva temple) and Chandrashila Summit.",
         "best_time": "April to June (Spring flora) & Sept to Nov (Crisp peaks)",
         "daily_rate_text": "₹1,800 - ₹2,700 / day",
+        "coordinates": {"lat": 30.4853, "lng": 79.1706},
         "airport": "Jolly Grant Airport, Dehradun (DED, ~215 km)",
         "airport_query": "Jolly+Grant+Airport+Dehradun",
         "railway": "Rishikesh (YNRK, ~195 km) / Haridwar Junction (HW)",
@@ -192,10 +244,11 @@ DESTINATIONS = {
         "state": "Madhya Pradesh",
         "category": "heritage",
         "tag": "Bundela Royal Splendor",
-        "image": "images/orchha.jpg",
+        "image": "photo/orchha.jpg",
         "description": "A frozen-in-time medieval capital situated along the rocky banks of the Betwa River. Famous for dramatic 16th-century Bundela Rajput architecture, palace fortresses, grand riverside cenotaphs, and ancient murals.",
         "best_time": "October to March",
         "daily_rate_text": "₹1,500 - ₹2,400 / day",
+        "coordinates": {"lat": 25.3514, "lng": 78.6417},
         "airport": "Gwalior Airport (GWL, ~125 km) / Khajuraho (HJR, ~170 km)",
         "airport_query": "Gwalior+Airport",
         "railway": "Virangana Lakshmibai Jhansi Junction (VGLJ, ~18 km)",
@@ -215,10 +268,11 @@ DESTINATIONS = {
         "state": "Tamil Nadu",
         "category": "coastal",
         "tag": "Mystical Edge of India",
-        "image": "images/dhanushkodi.jpg",
+        "image": "photo/Dhanushkodi.jpg",
         "description": "An evocative ghost town on the southeastern tip of Pamban Island, bordered by the turbulent Bay of Bengal on one side and the calm Indian Ocean on the other, at the geographical starting point of Rama Setu.",
         "best_time": "October to March",
         "daily_rate_text": "₹1,600 - ₹2,500 / day",
+        "coordinates": {"lat": 9.1786, "lng": 79.4144},
         "airport": "Madurai International Airport (IXM, ~195 km)",
         "airport_query": "Madurai+Airport",
         "railway": "Rameswaram Railway Station (RMM, ~20 km)",
@@ -275,15 +329,10 @@ PREFERENCE_TITLES = {
 
 # ==================== BUDGET CALCULATION ENGINE ====================
 def calculate_trip_budget(dest_key, days, user_budget_per_person, travellers, preference):
-    """
-    Calculates itemized realistic trip estimates based on destination,
-    group size sharing, and travel preference multiplier.
-    """
     dest = DESTINATIONS[dest_key]
     multiplier = PREFERENCE_MULTIPLIERS.get(preference, {"stay": 1.0, "food": 1.0, "transport": 1.0, "activity": 1.0})
 
     # Accommodation: twin-sharing basis (rooms = ceil(travellers / 2))
-    # 1 room for 2 people costs approx 1.6x single stay baseline
     room_rate_per_night = round(dest["rates"]["stay"] * 1.6 * multiplier["stay"])
     num_rooms = math.ceil(travellers / 2)
     nights = max(1, days - 1)
@@ -331,10 +380,6 @@ def calculate_trip_budget(dest_key, days, user_budget_per_person, travellers, pr
 
 # ==================== DAY-WISE ITINERARY ENGINE ====================
 def generate_day_wise_itinerary(dest_key, days, preference):
-    """
-    Generates tailored, realistic day-by-day itineraries
-    with morning, afternoon, evening activities and practical pro-tips.
-    """
     dest = DESTINATIONS[dest_key]
     pool = dest["highlights"]
     titles = PREFERENCE_TITLES.get(preference, PREFERENCE_TITLES["nature"])
@@ -371,15 +416,76 @@ def generate_day_wise_itinerary(dest_key, days, preference):
 
     return schedule
 
-# ==================== FRONTEND STATIC SERVING ROUTES ====================
+# ==================== MULTI-PAGE HTML ROUTING WITH ACCESS PROTECTION ====================
 @app.route("/")
-def serve_index():
-    """Serves the main single page web application."""
+@app.route("/index.html")
+def page_home():
+    """Serves the Home page."""
     return send_from_directory(FRONTEND_DIR, "index.html")
+
+@app.route("/destinations")
+@app.route("/destinations.html")
+def page_destinations():
+    """Serves the Dedicated Destinations page."""
+    return send_from_directory(FRONTEND_DIR, "destinations.html")
+
+@app.route("/planner")
+@app.route("/planner.html")
+def page_planner():
+    """Serves the Dedicated Trip Planning page."""
+    return send_from_directory(FRONTEND_DIR, "planner.html")
+
+@app.route("/about")
+@app.route("/about.html")
+def page_about():
+    """Serves the Dedicated About page."""
+    return send_from_directory(FRONTEND_DIR, "about.html")
+
+@app.route("/login")
+@app.route("/login.html")
+def page_login():
+    """Serves the User Login page."""
+    return send_from_directory(FRONTEND_DIR, "login.html")
+
+@app.route("/register")
+@app.route("/register.html")
+def page_register():
+    """Serves the User Registration page."""
+    return send_from_directory(FRONTEND_DIR, "register.html")
+
+@app.route("/profile")
+@app.route("/profile.html")
+def page_profile():
+    """
+    Protected Route: Serves User Profile only if session exists,
+    otherwise redirects to login.
+    """
+    email = session.get("user_email")
+    if not email or email not in USERS:
+        return redirect("/login.html?login_required=true")
+    return send_from_directory(FRONTEND_DIR, "profile.html")
+
+@app.route("/settings")
+@app.route("/settings.html")
+def page_settings():
+    """
+    Protected Route: Serves User Settings only if session exists,
+    otherwise redirects to login.
+    """
+    email = session.get("user_email")
+    if not email or email not in USERS:
+        return redirect("/login.html?login_required=true")
+    return send_from_directory(FRONTEND_DIR, "settings.html")
+
+@app.route("/logout")
+def action_logout():
+    """Clears user session and redirects to Home."""
+    session.pop("user_email", None)
+    return redirect("/?logged_out=true")
 
 @app.route("/<path:path>")
 def serve_static(path):
-    """Serves frontend static assets (CSS, JS, images)."""
+    """Serves frontend static assets (CSS, JS, images, etc.)."""
     full_path = os.path.join(FRONTEND_DIR, path)
     if os.path.exists(full_path):
         return send_from_directory(FRONTEND_DIR, path)
@@ -389,7 +495,7 @@ def serve_static(path):
 @app.route("/api/destinations", methods=["GET"])
 def get_destinations():
     """
-    Returns list of all 9 curated Indian destinations with metadata.
+    Returns list of all 9 curated Indian destinations with metadata and coordinates.
     """
     dest_list = list(DESTINATIONS.values())
     return jsonify({
@@ -404,7 +510,6 @@ def plan_trip():
     Validates input parameters and returns a complete, destination-based
     budget analysis and day-wise itinerary.
     """
-    # 1. Parse JSON body
     if not request.is_json:
         return jsonify({
             "status": "error",
@@ -418,14 +523,13 @@ def plan_trip():
             "message": "Empty request body provided."
         }), 400
 
-    # 2. Extract fields
     dest_key = data.get("destination")
     days_raw = data.get("days")
     budget_raw = data.get("budget_per_person")
     travellers_raw = data.get("travellers")
     preference = data.get("preference", "nature")
 
-    # 3. Validate Destination
+    # Destination Validation
     if not dest_key or not isinstance(dest_key, str):
         return jsonify({
             "status": "error",
@@ -439,7 +543,7 @@ def plan_trip():
             "message": f"Unknown destination '{dest_key}'. Must be one of: {', '.join(DESTINATIONS.keys())}."
         }), 400
 
-    # 4. Validate Travel Days (1 to 14)
+    # Days Validation (1 to 14)
     try:
         days = int(days_raw)
     except (TypeError, ValueError):
@@ -454,7 +558,7 @@ def plan_trip():
             "message": "Trip duration must be between 1 and 14 days."
         }), 400
 
-    # 5. Validate Travellers (1 to 20)
+    # Travellers Validation (1 to 20)
     try:
         travellers = int(travellers_raw)
     except (TypeError, ValueError):
@@ -469,7 +573,7 @@ def plan_trip():
             "message": "Number of travellers must be between 1 and 20."
         }), 400
 
-    # 6. Validate Budget per person (min 1,000 INR)
+    # Budget Validation (min 1,000 INR)
     try:
         budget_per_person = int(budget_raw)
     except (TypeError, ValueError):
@@ -484,19 +588,17 @@ def plan_trip():
             "message": "Minimum budget per person must be at least ₹1,000 INR."
         }), 400
 
-    # 7. Validate Travel Preference
+    # Preference Validation
     valid_preferences = ["adventure", "cultural", "relaxation", "nature"]
     preference = str(preference).strip().lower()
     if preference not in valid_preferences:
         preference = "nature"
 
-    # 8. Compute Budget & Itinerary
+    # Compute
     budget_result = calculate_trip_budget(dest_key, days, budget_per_person, travellers, preference)
     itinerary_result = generate_day_wise_itinerary(dest_key, days, preference)
-
     dest = DESTINATIONS[dest_key]
 
-    # 9. Structured Response
     response_payload = {
         "status": "success",
         "data": {
@@ -510,6 +612,7 @@ def plan_trip():
                 "description": dest["description"],
                 "best_time": dest["best_time"],
                 "daily_rate_text": dest["daily_rate_text"],
+                "coordinates": dest["coordinates"],
                 "airport": dest["airport"],
                 "railway": dest["railway"]
             },
@@ -535,10 +638,173 @@ def plan_trip():
 
     return jsonify(response_payload), 200
 
+# ==================== AUTHENTICATION & USER APIS WITH HASHING ====================
+EMAIL_REGEX = re.compile(r"^[\w\.-]+@[\w\.-]+\.\w+$")
+
+@app.route("/api/auth/login", methods=["POST"])
+def auth_login():
+    """
+    Secure login: verifies hashed password against user store.
+    Never stores or compares passwords in plain text.
+    """
+    if not request.is_json:
+        return jsonify({"status": "error", "message": "Expected JSON data."}), 400
+
+    data = request.get_json()
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "")
+
+    if not email or not password:
+        return jsonify({"status": "error", "message": "Email and password are required."}), 400
+
+    user = USERS.get(email)
+    if not user:
+        return jsonify({"status": "error", "message": "Invalid email or password."}), 401
+
+    # Verify hashed password using Werkzeug security
+    stored_hash = user.get("password_hash", "")
+    if not stored_hash or not check_password_hash(stored_hash, password):
+        return jsonify({"status": "error", "message": "Invalid email or password."}), 401
+
+    session["user_email"] = user["email"]
+
+    # Safe serialization: Never expose password or password_hash to client
+    user_copy = {k: v for k, v in user.items() if k not in ["password", "password_hash"]}
+    return jsonify({"status": "success", "message": "Login successful!", "user": user_copy}), 200
+
+@app.route("/api/auth/register", methods=["POST"])
+def auth_register():
+    """
+    Secure registration: validates inputs and hashes password before storage.
+    """
+    if not request.is_json:
+        return jsonify({"status": "error", "message": "Expected JSON data."}), 400
+
+    data = request.get_json()
+    name = data.get("name", "").strip()
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "")
+    home_city = data.get("home_city", "India").strip()
+    travel_style = data.get("travel_style", "nature")
+
+    if not name or len(name) < 2:
+        return jsonify({"status": "error", "message": "Full name must be at least 2 characters."}), 400
+
+    if not email or not EMAIL_REGEX.match(email):
+        return jsonify({"status": "error", "message": "Please provide a valid email address."}), 400
+
+    if not password or len(password) < 6:
+        return jsonify({"status": "error", "message": "Password must be at least 6 characters long."}), 400
+
+    if email in USERS:
+        return jsonify({"status": "error", "message": "An account with this email already exists."}), 409
+
+    # Generate secure cryptographic hash
+    hashed_password = generate_password_hash(password)
+
+    new_user = {
+        "id": f"usr_{len(USERS) + 1:03d}",
+        "email": email,
+        "password_hash": hashed_password,
+        "name": name,
+        "home_city": home_city,
+        "travel_style": travel_style,
+        "phone": "+91 98000 00000",
+        "bio": "Enthusiastic explorer excited to discover incredible offbeat destinations across India.",
+        "saved_trips": []
+    }
+    USERS[email] = new_user
+    session["user_email"] = email
+
+    user_copy = {k: v for k, v in new_user.items() if k not in ["password", "password_hash"]}
+    return jsonify({"status": "success", "message": "Account created successfully!", "user": user_copy}), 201
+
+@app.route("/api/auth/user", methods=["GET"])
+def auth_get_current_user():
+    """Returns currently authenticated session user info."""
+    email = session.get("user_email")
+    if not email or email not in USERS:
+        return jsonify({"status": "unauthenticated", "user": None}), 200
+
+    user = USERS[email]
+    user_copy = {k: v for k, v in user.items() if k not in ["password", "password_hash"]}
+    return jsonify({"status": "authenticated", "user": user_copy}), 200
+
+@app.route("/api/auth/logout", methods=["POST"])
+def auth_logout():
+    """Logs out current user and invalidates session."""
+    session.pop("user_email", None)
+    return jsonify({"status": "success", "message": "Logged out successfully."}), 200
+
+@app.route("/api/auth/settings", methods=["PUT"])
+def auth_update_settings():
+    """
+    Updates profile & settings for active user.
+    Enforces authentication check.
+    """
+    email = session.get("user_email")
+    if not email or email not in USERS:
+        return jsonify({"status": "error", "message": "Authentication required."}), 401
+
+    if not request.is_json:
+        return jsonify({"status": "error", "message": "Expected JSON data."}), 400
+
+    data = request.get_json()
+    user = USERS[email]
+
+    if "name" in data and len(data["name"].strip()) >= 2:
+        user["name"] = data["name"].strip()
+    if "home_city" in data:
+        user["home_city"] = data["home_city"].strip()
+    if "phone" in data:
+        user["phone"] = data["phone"].strip()
+    if "bio" in data:
+        user["bio"] = data["bio"].strip()
+    if "travel_style" in data:
+        user["travel_style"] = data["travel_style"].strip()
+    
+    # Hash new password if updated
+    if "new_password" in data and len(data["new_password"]) >= 6:
+        user["password_hash"] = generate_password_hash(data["new_password"])
+
+    user_copy = {k: v for k, v in user.items() if k not in ["password", "password_hash"]}
+    return jsonify({"status": "success", "message": "Settings updated successfully!", "user": user_copy}), 200
+
+@app.route("/api/auth/save-trip", methods=["POST"])
+def auth_save_trip():
+    """
+    Saves a generated trip plan to authenticated user's profile.
+    """
+    email = session.get("user_email")
+    if not email or email not in USERS:
+        return jsonify({"status": "error", "message": "Please login to save this trip to your profile."}), 401
+
+    if not request.is_json:
+        return jsonify({"status": "error", "message": "Expected JSON data."}), 400
+
+    trip_data = request.get_json()
+    user = USERS[email]
+
+    saved_item = {
+        "id": f"trip_{len(user['saved_trips']) + 1:02d}",
+        "destination": trip_data.get("destination", "ziro"),
+        "destination_name": trip_data.get("destination_name", "Destination"),
+        "state": trip_data.get("state", "India"),
+        "days": trip_data.get("days", 3),
+        "travellers": trip_data.get("travellers", 2),
+        "preference": trip_data.get("preference", "nature"),
+        "estimated_per_person": trip_data.get("estimated_per_person", 0),
+        "total_group_cost": trip_data.get("total_group_cost", 0),
+        "date_created": "Just now"
+    }
+
+    user["saved_trips"].insert(0, saved_item)
+    return jsonify({"status": "success", "message": "Trip plan saved to your profile!", "saved_trips": user["saved_trips"]}), 200
+
 # ==================== MAIN EXECUTION ====================
 if __name__ == "__main__":
     print("\n" + "=" * 65)
-    print("  TripCraft — Travel Planning Web Application (Flask Server)")
+    print("  TripCraft — Multi-Page Travel Application (Flask Server)")
     print("  Serving frontend directly from:", FRONTEND_DIR)
     print("  Local URL: http://127.0.0.1:5000/")
     print("=" * 65 + "\n")

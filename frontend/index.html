@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TripCraft — Explore India's Hidden Gems & Plan Smart Trips</title>
-    <meta name="description" content="TripCraft is a travel planning web application featuring 9 handpicked hidden destinations in India, smart destination-based budget estimates, and custom day-wise itineraries.">
-    
+    <title>fernweh — Explore India's Hidden Gems & Plan Smart Trips</title>
+    <meta name="description" content="fernweh is a modern travel platform featuring 9 handpicked hidden destinations in India, realistic budget calculations, and personalized day-wise itineraries.">
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,10 @@
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     
-    <!-- Custom Stylesheet -->
+    <!-- Leaflet.js CSS for Interactive Destinations Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <!-- Custom Dark Theme Stylesheet -->
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,20 +25,25 @@
     <!-- ================= NAVBAR ================= -->
     <header class="header" id="header">
         <div class="container navbar-container">
-            <a href="#home" class="logo">
+            <a href="index.html" class="logo">
                 <span class="logo-icon"><i class="fa-solid fa-compass"></i></span>
-                <span class="logo-text">Trip<span>Craft</span></span>
+                <span class="logo-text">fernweh</span>
             </a>
 
             <nav class="nav-menu" id="navMenu">
                 <ul class="nav-list">
-                    <li class="nav-item"><a href="#home" class="nav-link active">Home</a></li>
-                    <li class="nav-item"><a href="#destinations" class="nav-link">Destinations</a></li>
-                    <li class="nav-item"><a href="#planner" class="nav-link">Plan a Trip</a></li>
-                    <li class="nav-item"><a href="#about" class="nav-link">About</a></li>
+                    <li class="nav-item"><a href="index.html" class="nav-link active">Home</a></li>
+                    <li class="nav-item"><a href="destinations.html" class="nav-link">Destinations</a></li>
+                    <li class="nav-item"><a href="planner.html" class="nav-link">Plan a Trip</a></li>
+                    <li class="nav-item"><a href="about.html" class="nav-link">About</a></li>
                 </ul>
-                <div class="nav-cta">
-                    <a href="#planner" class="btn btn-primary btn-sm"><i class="fa-solid fa-route"></i> Plan Now</a>
+
+                <!-- Dynamic Auth Section (Synced with JS) -->
+                <div class="nav-auth" id="navAuthContainer">
+                    <div class="auth-logged-out">
+                        <a href="login.html" class="btn-nav-login">Login</a>
+                        <a href="register.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-user-plus"></i> Register</a>
+                    </div>
                 </div>
             </nav>
 
@@ -45,436 +53,249 @@
         </div>
     </header>
 
-    <!-- ================= HERO SECTION ================= -->
-    <section class="hero-section" id="home">
-        <div class="hero-overlay"></div>
-        <div class="container hero-content">
-            <span class="hero-badge"><i class="fa-solid fa-sparkles"></i> Uncover India's Secret Treasures</span>
-            <h1 class="hero-title">Discover India's Untold Wonders</h1>
-            <p class="hero-description">
-                Step beyond crowded tourist hotspots. Explore serene pine valleys, ancient monasteries, living root bridges, and historic kingdoms with realistic budget breakdowns and personalized itineraries.
-            </p>
-            <div class="hero-buttons">
-                <a href="#destinations" class="btn btn-primary btn-lg"><i class="fa-solid fa-compass"></i> Start Exploring</a>
-                <a href="#planner" class="btn btn-outline-white btn-lg"><i class="fa-solid fa-calculator"></i> Smart Trip Planner</a>
-            </div>
-
-            <!-- Hero Highlights Strip -->
-            <div class="hero-highlights">
-                <div class="highlight-item">
-                    <i class="fa-solid fa-map-location-dot"></i>
-                    <div>
-                        <strong>9 Offbeat Gems</strong>
-                        <span>Handpicked Indian locales</span>
-                    </div>
-                </div>
-                <div class="highlight-item">
-                    <i class="fa-solid fa-indian-rupee-sign"></i>
-                    <div>
-                        <strong>Realistic Cost Models</strong>
-                        <span>Destination-based rates</span>
-                    </div>
-                </div>
-                <div class="highlight-item">
-                    <i class="fa-solid fa-calendar-days"></i>
-                    <div>
-                        <strong>Day-Wise Plans</strong>
-                        <span>Customized itineraries</span>
-                    </div>
-                </div>
-                <div class="highlight-item">
-                    <i class="fa-solid fa-graduation-cap"></i>
-                    <div>
-                        <strong>BCA Capstone</strong>
-                        <span>Clean & modular build</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ================= DESTINATIONS SECTION ================= -->
-    <section class="destinations-section" id="destinations">
-        <div class="container">
-            <div class="section-header">
-                <span class="section-tag">Curated Getaways</span>
-                <h2 class="section-title">9 Enchanting Hidden Destinations</h2>
-                <p class="section-subtitle">
-                    Carefully chosen for authentic regional culture, breathtaking landscapes, and peaceful travel experiences away from commercial crowds.
+    <!-- ================= MAIN CONTENT ================= -->
+    <main>
+        <!-- Hero Section -->
+        <section class="hero-section" id="home">
+            <div class="hero-overlay"></div>
+            <div class="container hero-content">
+                <span class="hero-badge"><i class="fa-solid fa-sparkles"></i> Uncover India's Secret Treasures</span>
+                <h1 class="hero-title">Discover India's <span>Untold Wonders</span></h1>
+                <p class="hero-description">
+                    Step beyond crowded commercial hotspots. Explore serene pine valleys, ancient Tibetan monasteries, living root bridges, and historic kingdoms with realistic budget breakdowns and personalized itineraries.
                 </p>
-            </div>
-
-            <!-- Category Filter Pills -->
-            <div class="filter-container">
-                <button class="filter-btn active" data-category="all">All Destinations</button>
-                <button class="filter-btn" data-category="mountains">Mountains & Valleys</button>
-                <button class="filter-btn" data-category="coastal">Coastal & Islands</button>
-                <button class="filter-btn" data-category="heritage">Heritage & Sacred</button>
-                <button class="filter-btn" data-category="nature">Eco & Nature</button>
-            </div>
-
-            <!-- Destinations Grid -->
-            <div class="destinations-grid" id="destinationsGrid">
-                <!-- Injected via JavaScript or populated with cards below -->
-            </div>
-        </div>
-    </section>
-
-    <!-- ================= TRIP PLANNER SECTION ================= -->
-    <section class="planner-section" id="planner">
-        <div class="container">
-            <div class="section-header">
-                <span class="section-tag">Interactive Calculator</span>
-                <h2 class="section-title">Smart Trip Planner</h2>
-                <p class="section-subtitle">
-                    Select your destination, enter your trip parameters, and receive an instant destination-based budget analysis with an expandable day-wise itinerary.
-                </p>
-            </div>
-
-            <div class="planner-wrapper">
-                <!-- Planner Form Card -->
-                <div class="planner-form-card">
-                    <div class="card-header-bar">
-                        <i class="fa-solid fa-sliders"></i>
-                        <h3>Trip Parameters</h3>
-                    </div>
-                    
-                    <form id="tripPlannerForm" class="planner-form" novalidate>
-                        <!-- Destination Field -->
-                        <div class="form-group">
-                            <label for="destinationSelect">
-                                <i class="fa-solid fa-location-dot"></i> Destination
-                            </label>
-                            <select id="destinationSelect" class="form-control" required>
-                                <option value="" disabled selected>-- Choose a destination --</option>
-                                <option value="ziro">Ziro Valley, Arunachal Pradesh</option>
-                                <option value="tawang">Tawang, Arunachal Pradesh</option>
-                                <option value="majuli">Majuli Island, Assam</option>
-                                <option value="gokarna">Gokarna, Karnataka</option>
-                                <option value="devprayag">Devprayag, Uttarakhand</option>
-                                <option value="mawlynnong">Mawlynnong, Meghalaya</option>
-                                <option value="chopta">Chopta, Uttarakhand</option>
-                                <option value="orchha">Orchha, Madhya Pradesh</option>
-                                <option value="dhanushkodi">Dhanushkodi, Tamil Nadu</option>
-                            </select>
-                            <span class="form-hint">Destination dictates base regional rates</span>
-                        </div>
-
-                        <!-- Days & Travellers row -->
-                        <div class="form-row">
-                            <div class="form-group col-half">
-                                <label for="tripDays">
-                                    <i class="fa-solid fa-calendar-check"></i> Travel Days
-                                </label>
-                                <input type="number" id="tripDays" class="form-control" min="1" max="14" value="4" required>
-                                <span class="form-hint">Duration (1 to 14 days)</span>
-                            </div>
-
-                            <div class="form-group col-half">
-                                <label for="numTravellers">
-                                    <i class="fa-solid fa-users"></i> Travellers
-                                </label>
-                                <input type="number" id="numTravellers" class="form-control" min="1" max="20" value="2" required>
-                                <span class="form-hint">Group size (rooms & cab split)</span>
-                            </div>
-                        </div>
-
-                        <!-- Budget per person -->
-                        <div class="form-group">
-                            <label for="budgetPerPerson">
-                                <i class="fa-solid fa-indian-rupee-sign"></i> Total Budget per Person (INR)
-                            </label>
-                            <div class="input-with-prefix">
-                                <span class="input-prefix">₹</span>
-                                <input type="number" id="budgetPerPerson" class="form-control" min="1000" step="500" value="12000" placeholder="e.g. 12000" required>
-                            </div>
-                            <span class="form-hint">Your intended spending per person (excl. long-distance flights/trains)</span>
-                        </div>
-
-                        <!-- Travel Preference -->
-                        <div class="form-group">
-                            <label for="travelPreference">
-                                <i class="fa-solid fa-compass-drafting"></i> Travel Preference
-                            </label>
-                            <select id="travelPreference" class="form-control" required>
-                                <option value="nature" selected>🌿 Nature & Scenic Trails</option>
-                                <option value="adventure">⛰️ Adventure & Trekking</option>
-                                <option value="cultural">🏛️ Cultural & Heritage</option>
-                                <option value="relaxation">🌅 Relaxation & Serenity</option>
-                            </select>
-                            <span class="form-hint">Customizes itinerary activities & cost weightage</span>
-                        </div>
-
-                        <!-- Form Error Message -->
-                        <div class="form-error-msg" id="formErrorMsg" style="display: none;"></div>
-
-                        <!-- Submit Button -->
-                        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btnSubmitPlan">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Itinerary & Cost Plan
-                        </button>
-                    </form>
+                <div class="hero-buttons">
+                    <a href="destinations.html" class="btn btn-primary btn-lg"><i class="fa-solid fa-compass"></i> Explore 9 Destinations</a>
+                    <a href="planner.html" class="btn btn-secondary btn-lg"><i class="fa-solid fa-wand-magic-sparkles"></i> Plan a Trip</a>
                 </div>
 
-                <!-- Planner Results Container -->
-                <div class="planner-results-card" id="plannerResults">
-                    <!-- Default Empty State -->
-                    <div class="results-empty-state" id="resultsEmptyState">
-                        <div class="empty-icon"><i class="fa-solid fa-map-pin"></i></div>
-                        <h3>Your Plan Will Appear Here</h3>
-                        <p>Select a destination, adjust your trip days, budget, and travel preference, then click <strong>"Generate Itinerary & Cost Plan"</strong> to view:</p>
-                        <ul class="empty-features-list">
-                            <li><i class="fa-solid fa-circle-check"></i> Feasibility check against your entered budget</li>
-                            <li><i class="fa-solid fa-circle-check"></i> Realistic cost breakdown (Stay, Food, Transport, Activities)</li>
-                            <li><i class="fa-solid fa-circle-check"></i> Day-by-day expandable itinerary schedules</li>
-                            <li><i class="fa-solid fa-circle-check"></i> Direct Google Maps search links & transit hubs</li>
-                        </ul>
+                <!-- Hero Highlights Strip -->
+                <div class="hero-highlights">
+                    <div class="highlight-item">
+                        <i class="fa-solid fa-map-location-dot"></i>
+                        <div>
+                            <strong>9 Offbeat Gems</strong>
+                            <span>Handpicked locales</span>
+                        </div>
                     </div>
-
-                    <!-- Dynamic Output Container (Filled when generated) -->
-                    <div class="results-content" id="resultsContent" style="display: none;">
-                        <!-- Results Header -->
-                        <div class="plan-header">
-                            <div>
-                                <span class="plan-dest-badge" id="planDestState">State</span>
-                                <h3 class="plan-title" id="planDestTitle">Destination Name</h3>
-                                <p class="plan-meta" id="planMetaText">4 Days • 2 Travellers • Nature</p>
-                            </div>
-                            <div class="plan-status-pill" id="planStatusPill">
-                                <i class="fa-solid fa-circle-check"></i> Feasible
-                            </div>
+                    <div class="highlight-item">
+                        <i class="fa-solid fa-indian-rupee-sign"></i>
+                        <div>
+                            <strong>Destination Budgeting</strong>
+                            <span>Realistic regional rates</span>
                         </div>
-
-                        <!-- Feasibility Alert Box -->
-                        <div class="feasibility-alert" id="feasibilityAlert">
-                            <!-- Populated dynamically: green or warning -->
+                    </div>
+                    <div class="highlight-item">
+                        <i class="fa-solid fa-calendar-days"></i>
+                        <div>
+                            <strong>Day-Wise Plans</strong>
+                            <span>Customized schedules</span>
                         </div>
-
-                        <!-- 4 Summary Metrics -->
-                        <div class="cost-metrics-grid">
-                            <div class="metric-card">
-                                <span class="metric-label">Estimated Per Person</span>
-                                <div class="metric-value" id="valPerPerson">₹0</div>
-                                <span class="metric-sub" id="subPerPerson">Budget: ₹0</span>
-                            </div>
-                            <div class="metric-card">
-                                <span class="metric-label">Daily Cost / Person</span>
-                                <div class="metric-value" id="valDailyCost">₹0</div>
-                                <span class="metric-sub">Average per day</span>
-                            </div>
-                            <div class="metric-card">
-                                <span class="metric-label">Total Group Estimate</span>
-                                <div class="metric-value" id="valGroupTotal">₹0</div>
-                                <span class="metric-sub" id="subGroupTravellers">For 2 travellers</span>
-                            </div>
-                            <div class="metric-card">
-                                <span class="metric-label">Total Group Budget</span>
-                                <div class="metric-value" id="valGroupBudget">₹0</div>
-                                <span class="metric-sub" id="subBudgetDiff">+₹0 remaining</span>
-                            </div>
-                        </div>
-
-                        <!-- Category Breakdown Bars -->
-                        <div class="category-breakdown-box">
-                            <h4 class="box-title"><i class="fa-solid fa-chart-pie"></i> Estimated Expense Distribution (Per Person)</h4>
-                            <div class="category-items-grid">
-                                <div class="category-item">
-                                    <div class="cat-top">
-                                        <span><i class="fa-solid fa-bed"></i> Accommodation</span>
-                                        <strong id="catAccomCost">₹0</strong>
-                                    </div>
-                                    <div class="progress-bar-bg"><div class="progress-bar-fill" id="catAccomBar" style="width: 35%;"></div></div>
-                                    <span class="cat-note">Shared twin-basis rooms / homestays</span>
-                                </div>
-                                <div class="category-item">
-                                    <div class="cat-top">
-                                        <span><i class="fa-solid fa-utensils"></i> Food & Dining</span>
-                                        <strong id="catFoodCost">₹0</strong>
-                                    </div>
-                                    <div class="progress-bar-bg"><div class="progress-bar-fill" id="catFoodBar" style="width: 25%;"></div></div>
-                                    <span class="cat-note">Regional meals & local eateries</span>
-                                </div>
-                                <div class="category-item">
-                                    <div class="cat-top">
-                                        <span><i class="fa-solid fa-taxi"></i> Local Transport</span>
-                                        <strong id="catTransportCost">₹0</strong>
-                                    </div>
-                                    <div class="progress-bar-bg"><div class="progress-bar-fill" id="catTransportBar" style="width: 25%;"></div></div>
-                                    <span class="cat-note">Shared cabs / autos / ferry</span>
-                                </div>
-                                <div class="category-item">
-                                    <div class="cat-top">
-                                        <span><i class="fa-solid fa-ticket"></i> Sightseeing & Activities</span>
-                                        <strong id="catActivityCost">₹0</strong>
-                                    </div>
-                                    <div class="progress-bar-bg"><div class="progress-bar-fill" id="catActivityBar" style="width: 15%;"></div></div>
-                                    <span class="cat-note">Entry tickets, permits, local guides</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Official Estimation Disclaimer -->
-                        <div class="estimate-disclaimer">
-                            <i class="fa-solid fa-circle-info"></i>
-                            <p>
-                                <strong>Academic Estimation Disclaimer:</strong> All financial figures and transport costs are realistic baseline estimates calculated for college project planning and educational reference. TripCraft does not claim live real-time pricing or live ticket booking.
-                            </p>
-                        </div>
-
-                        <!-- Transit Hubs & Google Maps Links -->
-                        <div class="transit-box">
-                            <h4 class="box-title"><i class="fa-solid fa-map-location-dot"></i> Navigation & Transit Links</h4>
-                            <div class="transit-links-grid">
-                                <a href="#" target="_blank" rel="noopener noreferrer" class="transit-link-card" id="linkGoogleMaps">
-                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                                    <div>
-                                        <strong>Google Maps View</strong>
-                                        <span id="txtMapsDest">Explore destination coordinates</span>
-                                    </div>
-                                </a>
-                                <a href="#" target="_blank" rel="noopener noreferrer" class="transit-link-card" id="linkAirport">
-                                    <i class="fa-solid fa-plane-departure"></i>
-                                    <div>
-                                        <strong>Nearest Airport</strong>
-                                        <span id="txtAirport">Airport info</span>
-                                    </div>
-                                </a>
-                                <a href="#" target="_blank" rel="noopener noreferrer" class="transit-link-card" id="linkRailway">
-                                    <i class="fa-solid fa-train"></i>
-                                    <div>
-                                        <strong>Nearest Railway Station</strong>
-                                        <span id="txtRailway">Railway info</span>
-                                    </div>
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- Expandable Day-Wise Itinerary Accordion -->
-                        <div class="itinerary-section">
-                            <h4 class="box-title"><i class="fa-solid fa-route"></i> Day-Wise Suggested Itinerary</h4>
-                            <p class="itinerary-subtitle">Click any day to expand or collapse morning, afternoon, and evening activities.</p>
-                            
-                            <div class="accordion-container" id="itineraryAccordion">
-                                <!-- Day items dynamically generated here -->
-                            </div>
+                    </div>
+                    <div class="highlight-item">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                        <div>
+                            <strong>BCA Capstone</strong>
+                            <span>Clean modular build</span>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- ================= ABOUT SECTION ================= -->
-    <section class="about-section" id="about">
-        <div class="container">
-            <div class="section-header">
-                <span class="section-tag">Academic Capstone</span>
-                <h2 class="section-title">About TripCraft</h2>
-                <p class="section-subtitle">
-                    An individual BCA 5th Semester Web Application Development Project designed to make sustainable, offbeat exploration accessible and budget-conscious.
-                </p>
-            </div>
-
-            <div class="about-content-grid">
-                <div class="about-text-card">
-                    <h3><i class="fa-solid fa-lightbulb"></i> Project Purpose & Motivation</h3>
-                    <p>
-                        Mainstream Indian tourism is heavily concentrated in crowded commercial hubs, often straining local ecosystems while leaving travelers with generic experiences. <strong>TripCraft</strong> was conceived to champion 9 hidden gems across India—from the secluded beaches of Gokarna to the high-altitude serenity of Chopta and the Apatani heritage of Ziro Valley.
+        <!-- Featured Destinations Preview Section -->
+        <section class="destinations-section" style="padding-top: 80px;">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag">Featured Getaways</span>
+                    <h2 class="section-title">Handpicked Secret Escapes</h2>
+                    <p class="section-subtitle">
+                        A glimpse into three of our 9 remarkable offbeat Indian destinations, celebrated for untouched nature and living culture.
                     </p>
-                    <p>
-                        The goal of this project is to blend travel storytelling with practical engineering: offering transparent destination-specific cost algorithms, authentic regional transit data, and day-by-day itineraries tailored to different traveler preferences.
-                    </p>
-                    <div class="about-key-points">
-                        <div class="key-point">
-                            <i class="fa-solid fa-leaf"></i>
-                            <div>
-                                <strong>Promotes Sustainable Tourism</strong>
-                                <span>Encourages travel to local homestays and indigenous cultural centers.</span>
-                            </div>
-                        </div>
-                        <div class="key-point">
-                            <i class="fa-solid fa-shield-halved"></i>
-                            <div>
-                                <strong>Transparent & Realistic Costing</strong>
-                                <span>No fabricated numbers; realistic regional lodging, food, and transit estimates.</span>
-                            </div>
-                        </div>
-                        <div class="key-point">
-                            <i class="fa-solid fa-code"></i>
-                            <div>
-                                <strong>Clean & Viva-Ready Architecture</strong>
-                                <span>Pure HTML5, CSS3, Vanilla JS, and lightweight Python Flask backend.</span>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
-                <div class="about-tech-card">
-                    <h3><i class="fa-solid fa-laptop-code"></i> Technical Stack & Architecture</h3>
-                    <ul class="tech-stack-list">
-                        <li>
-                            <span class="tech-badge frontend-badge">Frontend</span>
-                            <div>
-                                <strong>HTML5 & Semantic Structure</strong>
-                                <span>Accessible forms, modular sections, and semantic markup.</span>
-                            </div>
+                <!-- Top 3 Grid Preview -->
+                <div class="destinations-grid" id="destinationsGrid">
+                    <!-- Populated dynamically via main.js -->
+                </div>
+
+                <div style="text-align: center; margin-top: 48px;">
+                    <a href="destinations.html" class="btn btn-outline btn-lg">
+                        <i class="fa-solid fa-grid-2"></i> View All 9 Destinations <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= INTERACTIVE DESTINATIONS MAP SECTION ================= -->
+        <section class="map-section" id="interactiveMapSection">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag"><i class="fa-solid fa-map-location-dot"></i> Geographical Explorer</span>
+                    <h2 class="section-title">Explore India's Hidden Gems on an Interactive Map</h2>
+                    <p class="section-subtitle">
+                        Explore the geographical distribution of all 9 curated offbeat destinations across India. Click any marker or quick-jump button to view regional highlights and plan your trip.
+                    </p>
+                </div>
+
+                <!-- Quick-Jump Filter Chips -->
+                <div class="map-chips-container" id="mapChipsContainer">
+                    <!-- Populated dynamically via main.js -->
+                </div>
+
+                <!-- Map Canvas -->
+                <div class="map-wrapper">
+                    <div id="destinationsMap" class="destinations-map"></div>
+                    <div class="map-overlay-legend">
+                        <span class="legend-dot"></span>
+                        <span>9 Verified Offbeat Locations across India</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Trip Planner Teaser Section -->
+        <section style="background-color: var(--bg-secondary); padding: 80px 0; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);">
+            <div class="container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center;">
+                <div>
+                    <span class="section-tag">Smart Calculator</span>
+                    <h2 style="font-size: 2.3rem; margin-bottom: 18px; color: var(--text-main);">
+                        Plan Smarter with Real Budget Analysis
+                    </h2>
+                    <p style="font-size: 1.05rem; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.7;">
+                        No more guesswork or generic estimates. fernweh's calculation engine models accommodation based on twin-sharing rooms, cab pooling for your group size, and realistic dining averages tailored to your travel preference.
+                    </p>
+                    <ul style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 32px;">
+                        <li style="display: flex; align-items: center; gap: 12px; font-weight: 500;">
+                            <i class="fa-solid fa-circle-check" style="color: var(--primary);"></i> Transparent cost breakdown: Stay, Food, Transport & Activities
                         </li>
-                        <li>
-                            <span class="tech-badge css-badge">Styling</span>
-                            <div>
-                                <strong>CSS3 & Responsive Design</strong>
-                                <span>Flexbox, CSS Grid, custom properties, and smooth animations.</span>
-                            </div>
+                        <li style="display: flex; align-items: center; gap: 12px; font-weight: 500;">
+                            <i class="fa-solid fa-circle-check" style="color: var(--primary);"></i> Feasibility warnings if your budget requires adjustments
                         </li>
-                        <li>
-                            <span class="tech-badge js-badge">Interaction</span>
-                            <div>
-                                <strong>Vanilla JavaScript (ES6+)</strong>
-                                <span>DOM manipulation, client validation, asynchronous fetch API, and accordion UI.</span>
-                            </div>
+                        <li style="display: flex; align-items: center; gap: 12px; font-weight: 500;">
+                            <i class="fa-solid fa-circle-check" style="color: var(--primary);"></i> Direct Google Maps navigation to destination and transit hubs
                         </li>
-                        <li>
-                            <span class="tech-badge backend-badge">Backend</span>
-                            <div>
-                                <strong>Python Flask REST API</strong>
-                                <span>Lightweight routing, request validation, and destination cost computation.</span>
-                            </div>
+                        <li style="display: flex; align-items: center; gap: 12px; font-weight: 500;">
+                            <i class="fa-solid fa-circle-check" style="color: var(--primary);"></i> Expandable morning, afternoon, and evening schedules
                         </li>
                     </ul>
+                    <a href="planner.html" class="btn btn-primary btn-lg">
+                        <i class="fa-solid fa-sliders"></i> Open Interactive Planner
+                    </a>
+                </div>
 
-                    <div class="project-credentials">
-                        <div class="cred-item">
-                            <span>Degree Course</span>
-                            <strong>BCA (Bachelor of Computer Applications)</strong>
+                <div style="background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-lg);">
+                    <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 24px;">
+                        <div style="width: 48px; height: 48px; border-radius: var(--radius-sm); background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">
+                            <i class="fa-solid fa-calculator"></i>
                         </div>
-                        <div class="cred-item">
-                            <span>Semester</span>
-                            <strong>5th Semester</strong>
+                        <div>
+                            <h4 style="font-size: 1.2rem; color: var(--text-main);">Quick Trip Preview</h4>
+                            <span style="font-size: 0.85rem; color: var(--text-muted);">See how fernweh calculates realistic costs</span>
                         </div>
-                        <div class="cred-item">
-                            <span>Subject</span>
-                            <strong>Web Application Development</strong>
+                    </div>
+
+                    <div style="background: var(--bg-secondary); border-radius: var(--radius-md); padding: 20px; border: 1px solid var(--border-color); margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span>Destination:</span>
+                            <strong style="color: var(--text-main);">Ziro Valley, Arunachal</strong>
                         </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span>Duration & Travellers:</span>
+                            <strong style="color: var(--text-main);">4 Days • 2 Persons</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span>Preference Style:</span>
+                            <strong style="color: var(--primary);">Nature & Scenic Trails</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--border-color);">
+                            <span>Estimated / Person:</span>
+                            <strong style="color: var(--secondary-accent); font-size: 1.15rem;">₹9,452</strong>
+                        </div>
+                    </div>
+
+                    <a href="planner.html?dest=ziro" class="btn btn-outline btn-block">
+                        <i class="fa-solid fa-arrow-right"></i> Customize This Plan
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Why Choose fernweh / Sustainable Travel -->
+        <section style="padding: 80px 0;">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag">Sustainable Exploration</span>
+                    <h2 class="section-title">Why Travel Offbeat with fernweh?</h2>
+                    <p class="section-subtitle">
+                        Championing local indigenous communities, reducing over-tourism strains, and giving you an unforgettable journey.
+                    </p>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px;">
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 32px; box-shadow: var(--shadow-sm);">
+                        <div style="width: 52px; height: 52px; border-radius: 12px; background: rgba(54, 191, 192, 0.15); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 20px;">
+                            <i class="fa-solid fa-tree"></i>
+                        </div>
+                        <h3 style="font-size: 1.3rem; margin-bottom: 12px;">Eco-Friendly Homestays</h3>
+                        <p style="font-size: 0.94rem; line-height: 1.6;">
+                            Stay directly with local families in traditional bamboo huts and heritage havelis. Your travel directly supports grassroots economies.
+                        </p>
+                    </div>
+
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 32px; box-shadow: var(--shadow-sm);">
+                        <div style="width: 52px; height: 52px; border-radius: 12px; background: rgba(217, 168, 108, 0.15); color: var(--secondary-accent); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 20px;">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <h3 style="font-size: 1.3rem; margin-bottom: 12px;">Zero Commercial Crowds</h3>
+                        <p style="font-size: 0.94rem; line-height: 1.6;">
+                            Escape the noise and queues of commercial tourist traps. Immerse yourself in authentic rituals, crisp mountain air, and quiet shorelines.
+                        </p>
+                    </div>
+
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 32px; box-shadow: var(--shadow-sm);">
+                        <div style="width: 52px; height: 52px; border-radius: 12px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 20px;">
+                            <i class="fa-solid fa-route"></i>
+                        </div>
+                        <h3 style="font-size: 1.3rem; margin-bottom: 12px;">Tailored Day Schedules</h3>
+                        <p style="font-size: 0.94rem; line-height: 1.6;">
+                            Modular day-wise itineraries that balance morning hikes, local artisan interactions, and quiet sunset viewpoints without exhausting rushes.
+                        </p>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+
+        <!-- CTA Callout Banner -->
+        <section style="background: linear-gradient(135deg, #1d6e70 0%, #171c26 100%); padding: 70px 0; border-top: 1px solid var(--border-color);">
+            <div class="container" style="text-align: center; max-width: 800px;">
+                <h2 style="font-size: 2.4rem; color: #ffffff; margin-bottom: 16px;">Ready to Plan Your Next Indian Adventure?</h2>
+                <p style="font-size: 1.1rem; color: #e2e8f0; margin-bottom: 32px;">
+                    Create your free account, save customized itineraries to your profile, and explore India with confidence.
+                </p>
+                <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
+                    <a href="planner.html" class="btn btn-primary btn-lg"><i class="fa-solid fa-route"></i> Start Planning Now</a>
+                    <a href="register.html" class="btn btn-outline-white btn-lg"><i class="fa-solid fa-user-plus"></i> Create Account</a>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <!-- ================= FOOTER ================= -->
     <footer class="footer">
         <div class="container footer-container">
             <div class="footer-col brand-col">
-                <a href="#home" class="logo footer-logo">
+                <a href="index.html" class="logo footer-logo">
                     <span class="logo-icon"><i class="fa-solid fa-compass"></i></span>
-                    <span class="logo-text">Trip<span>Craft</span></span>
+                    <span class="logo-text">fernweh</span>
                 </a>
                 <p class="footer-desc">
-                    A responsive travel planning web application dedicated to discovering authentic hidden gems in India with realistic budgeting and smart itinerary generation.
+                    A modern dark-themed travel platform dedicated to discovering authentic hidden gems in India with realistic budgeting and smart day-wise itineraries.
                 </p>
                 <div class="footer-badges">
                     <span class="footer-tag"><i class="fa-brands fa-html5"></i> HTML5</span>
                     <span class="footer-tag"><i class="fa-brands fa-css3-alt"></i> CSS3</span>
-                    <span class="footer-tag"><i class="fa-brands fa-js"></i> JavaScript</span>
+                    <span class="footer-tag"><i class="fa-brands fa-js"></i> Vanilla JS</span>
                     <span class="footer-tag"><i class="fa-brands fa-python"></i> Flask</span>
                 </div>
             </div>
@@ -482,29 +303,31 @@
             <div class="footer-col links-col">
                 <h4>Quick Navigation</h4>
                 <ul class="footer-links">
-                    <li><a href="#home"><i class="fa-solid fa-chevron-right"></i> Home</a></li>
-                    <li><a href="#destinations"><i class="fa-solid fa-chevron-right"></i> 9 Indian Destinations</a></li>
-                    <li><a href="#planner"><i class="fa-solid fa-chevron-right"></i> Interactive Trip Planner</a></li>
-                    <li><a href="#about"><i class="fa-solid fa-chevron-right"></i> About Project & Architecture</a></li>
+                    <li><a href="index.html"><i class="fa-solid fa-chevron-right"></i> Home</a></li>
+                    <li><a href="destinations.html"><i class="fa-solid fa-chevron-right"></i> All 9 Destinations</a></li>
+                    <li><a href="planner.html"><i class="fa-solid fa-chevron-right"></i> Interactive Trip Planner</a></li>
+                    <li><a href="about.html"><i class="fa-solid fa-chevron-right"></i> About Project & Architecture</a></li>
+                    <li><a href="login.html"><i class="fa-solid fa-chevron-right"></i> User Login</a></li>
+                    <li><a href="register.html"><i class="fa-solid fa-chevron-right"></i> Create Account</a></li>
                 </ul>
             </div>
 
             <div class="footer-col dest-col">
                 <h4>Featured Destinations</h4>
                 <ul class="footer-links">
-                    <li><a href="#destinations"><i class="fa-solid fa-location-dot"></i> Ziro Valley, Arunachal Pradesh</a></li>
-                    <li><a href="#destinations"><i class="fa-solid fa-location-dot"></i> Tawang, Arunachal Pradesh</a></li>
-                    <li><a href="#destinations"><i class="fa-solid fa-location-dot"></i> Majuli Island, Assam</a></li>
-                    <li><a href="#destinations"><i class="fa-solid fa-location-dot"></i> Gokarna, Karnataka</a></li>
-                    <li><a href="#destinations"><i class="fa-solid fa-location-dot"></i> Devprayag, Uttarakhand</a></li>
-                    <li><a href="#destinations"><i class="fa-solid fa-location-dot"></i> Mawlynnong, Meghalaya</a></li>
+                    <li><a href="destinations.html"><i class="fa-solid fa-location-dot"></i> Ziro Valley, Arunachal Pradesh</a></li>
+                    <li><a href="destinations.html"><i class="fa-solid fa-location-dot"></i> Tawang, Arunachal Pradesh</a></li>
+                    <li><a href="destinations.html"><i class="fa-solid fa-location-dot"></i> Majuli Island, Assam</a></li>
+                    <li><a href="destinations.html"><i class="fa-solid fa-location-dot"></i> Gokarna, Karnataka</a></li>
+                    <li><a href="destinations.html"><i class="fa-solid fa-location-dot"></i> Devprayag, Uttarakhand</a></li>
+                    <li><a href="destinations.html"><i class="fa-solid fa-location-dot"></i> Chopta, Uttarakhand</a></li>
                 </ul>
             </div>
         </div>
 
         <div class="footer-bottom">
             <div class="container footer-bottom-content">
-                <p>© 2026 TripCraft — BCA 5th Semester Web Application Development Project. Built with clean code for educational viva demonstration.</p>
+                <p>© 2026 fernweh — BCA 5th Semester Web Application Development Project. Built with clean code for educational viva demonstration.</p>
                 <p class="footer-disclaimer-text">All travel costs and routes are simulated estimates for academic presentation.</p>
             </div>
         </div>
@@ -573,6 +396,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Leaflet.js for Interactive Destinations Map -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
     <!-- Custom JavaScript -->
     <script src="js/main.js"></script>
